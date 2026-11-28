@@ -25,9 +25,10 @@ TRACKING_CSV = REPO_ROOT / "tracking_dashboard.csv"
 DRAFTS_DIR = REPO_ROOT / "drafts"
 
 GEMINI_ENDPOINT = (
-    "https://googleapis.com"
+    "https://generativelanguage.googleapis.com/v1beta/models"
     f"gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}"
 )
+
 
 # --- STRICT 14-COLUMN AIRTABLE DATA REPLICATOR SCHEMA ---
 CSV_COLUMNS = [
