@@ -311,14 +311,10 @@ def main():
 
     print("[STREAM INGESTION] Crawling high-end target vectors...")
     
-    # Premium High-End Technical Aggregators (Track 2 Feeds)
-    wwork_remote_feed = fetch_rss_feed("https://weworkremotely.com", "High-Growth Remote Infrastructure")
-    working_nomads_feed = fetch_rss_feed("https://workingnomads.com", "Elite Edge Automation Networks")
-    
     # Intercept Private Custom Email Alert Pipelines (Track 1 Folder)
     stealth_webhook_alerts = fetch_inbound_webhook_alerts()
     
-    opportunity_pool = wwork_remote_feed + working_nomads_feed + stealth_webhook_alerts
+    opportunity_pool = stealth_webhook_alerts
     staged_new_records = []
     timestamp_today = datetime.now().strftime("%Y-%m-%d")
 
