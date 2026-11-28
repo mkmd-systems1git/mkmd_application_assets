@@ -25,7 +25,7 @@ TRACKING_CSV = REPO_ROOT / "tracking_dashboard.csv"
 DRAFTS_DIR = REPO_ROOT / "drafts"
 
 GEMINI_ENDPOINT = (
-    "https://generativelanguage.googleapis.com/v1beta/models"
+    "https://generativelanguage.googleapis.com/v1beta/models/"
     f"gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}"
 )
 
@@ -124,6 +124,8 @@ def fetch_inbound_webhook_alerts() -> list:
 
     for alert_file in alert_dir.glob("*.json"):
         try:
+            raw_content = alert_file.read_text(encoding="utf-8")
+            data = json.loads(raw_content)
           # Reconstruct variables out of raw email text block
             body_text = data.get("body") or data.get("text") or "No clear text block parsed."
             
