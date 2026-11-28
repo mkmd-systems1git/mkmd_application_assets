@@ -362,7 +362,7 @@ def main():
             "SCORE": assigned_score,
             "Problem to solve": analysis_data.get("problem_to_solve", "System bottleneck triage required."),
             "Strategic_Pitch_Angle": analysis_data.get("strategic_pitch_angle", "Positioned via portfolio metrics."),
-            "Draft_Artifacts_Path": f"https://github.com{drafts_storage_reference}" if drafts_storage_reference else "",
+            "Draft_Artifacts_Path": f"https://github.com/mkmd-systems1git/mkmd_application_assets/tree/main/{drafts_storage_reference}" if drafts_storage_reference else "",
             "URL": target_job["url"]
         }
 
