@@ -13,6 +13,7 @@ import json
 import time
 import hashlib
 import urllib.request
+import urllib.error
 import urllib.parse
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta
@@ -254,16 +255,16 @@ Output strictly valid raw JSON code output format containing these exact structu
             response_payload = json.loads(resp.read().decode("utf-8"))
             raw_text = response_payload["candidates"][0]["content"]["parts"][0]["text"]
             return json.loads(raw_text)
-except urllib.error.HTTPError as e:
-    err_details = e.read().decode("utf-8", errors="ignore")
-    print(f"[ERROR] Gemini HTTP {e.code} for {job['company']}: {err_details[:300]}")
-    return {
-        "score": 0, "company_name": job["company"], "position_title": job["role"],
-        "sector": "Maritime", "platform": "Multi-Cloud",
-        "income_floor": "Market Rate", "hardware_required": "Not Specified",
-        "problem_to_solve": f"Gemini HTTP {e.code} - check Actions log.",
-        "strategic_pitch_angle": "Deploying zero-trust perimeter containment and edge workflow integrations.",
-        "job_url": job["url"]
+   except urllib.error.HTTPError as e:
+        err_details = e.read().decode("utf-8", errors="ignore")
+        print(f"[ERROR] Gemini HTTP {e.code} for {job['company']}: {err_details[:300]}")
+        return {
+            "score": 0, "company_name": job["company"], "position_title": job["role"],
+            "sector": "Maritime", "platform": "Multi-Cloud",
+            "income_floor": "Market Rate", "hardware_required": "Not Specified",
+            "problem_to_solve": f"Gemini HTTP {e.code} - check Actions log.",
+            "strategic_pitch_angle": "Deploying zero-trust perimeter containment and edge workflow integrations.",
+            "job_url": job["url"]
         }
    except Exception as e:
         print(f"[ERROR] Gemini inference parsing failed for {job['company']}: {e}")
