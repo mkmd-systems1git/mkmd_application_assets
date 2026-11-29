@@ -215,22 +215,28 @@ Target Vacancy Information Data Block:
 \"\"\"{job['description']}\"\"\"
 
 CRITICAL TARGET PARSING RULES:
-1. Assign a deterministic fit SCORE from 0 to 100 based on her 10 projects.
-2. Scan for laptop provisioning parameters. Mark field exactly as "Yes", "No", or "Not Specified".
-3. Extract Target Market Sector (Must be one of: Maritime, Aviation, Family Office, Autonomous Startup).
-4. Identify Target Platform architecture (e.g., AWS Cloud, K3s Hybrid Clustering, Bare-Metal Linux, Starlink/VSAT Networks).
-5. State the clear business bottleneck or system friction this company needs resolved in exactly 1 or 2 clean sentences.
-6. Generate a highly confident Strategic Pitch Angle explicitly matching her verified infrastructure metrics ($74k/yr waste reduction or $65k/yr data tracking recovery efficiency).
+1. If the payload is an email digest containing multiple jobs, select the SINGLE best technical/infrastructure/IT match (if none are technical/IT roles, score below 30).
+2. Extract the exact hiring Company Name (or issuing organization) and exact clean Position Title.
+3. Assign a deterministic fit SCORE from 0 to 100 based on her 10 projects.
+4. Scan for laptop provisioning parameters. Mark field exactly as "Yes", "No", or "Not Specified".
+5. Extract Target Market Sector (Must be ONE of: Maritime, Aviation, Family Office, Autonomous Startup).
+6. Identify Target Platform architecture (e.g., AWS Cloud, K3s Hybrid Clustering, Bare-Metal Linux, Starlink/VSAT Networks).
+7. State the clear business bottleneck or system friction this company needs resolved in exactly 1 or 2 clean sentences.
+8. Generate a highly confident Strategic Pitch Angle explicitly matching her verified infrastructure metrics ($74k/yr waste reduction or $65k/yr data tracking recovery efficiency).
+9. Extract the direct job application URL from the email text if present (otherwise return empty string "").
 
 Output strictly valid raw JSON code output format containing these exact structural string keys:
 {{
   "score": <integer>,
+  "company_name": "string",
+  "position_title": "string",
   "sector": "string",
   "platform": "string",
   "income_floor": "string",
   "hardware_required": "string",
   "problem_to_solve": "string",
-  "strategic_pitch_angle": "string"
+  "strategic_pitch_angle": "string",
+  "job_url": "string"
 }}
 """
     payload = {
@@ -248,14 +254,27 @@ Output strictly valid raw JSON code output format containing these exact structu
             response_payload = json.loads(resp.read().decode("utf-8"))
             raw_text = response_payload["candidates"][0]["content"]["parts"][0]["text"]
             return json.loads(raw_text)
-    except Exception as e:
+except urllib.error.HTTPError as e:
+    err_details = e.read().decode("utf-8", errors="ignore")
+    print(f"[ERROR] Gemini HTTP {e.code} for {job['company']}: {err_details[:300]}")
+    return {
+        "score": 0, "company_name": job["company"], "position_title": job["role"],
+        "sector": "Maritime", "platform": "Multi-Cloud",
+        "income_floor": "Market Rate", "hardware_required": "Not Specified",
+        "problem_to_solve": f"Gemini HTTP {e.code} - check Actions log.",
+        "strategic_pitch_angle": "Deploying zero-trust perimeter containment and edge workflow integrations.",
+        "job_url": job["url"]
+        }
+   except Exception as e:
         print(f"[ERROR] Gemini inference parsing failed for {job['company']}: {e}")
         return {
-            "score": 0, "sector": job["sector_hint"], "platform": "Multi-Cloud",
+            "score": 0, "company_name": job["company"], "position_title": job["role"],
+            "sector": "Maritime", "platform": "Multi-Cloud",
             "income_floor": "Market Rate", "hardware_required": "Not Specified",
             "problem_to_solve": "Bypassed automatic linguistic extraction.",
-            "strategic_pitch_angle": "Deploying zero-trust perimeter containment and edge workflow integrations."
-        }
+            "strategic_pitch_angle": "Deploying zero-trust perimeter containment and edge workflow integrations.",
+            "job_url": job["url"]
+        } 
 
 def assemble_application_package(job: dict, eval_metrics: dict, rag_context: dict) -> tuple:
     """Generates an assertive, metrics-dense application package (Cover Letter and Tailored Resume) mapped to her profile."""
@@ -344,9 +363,15 @@ def main():
         time.sleep(4)  # Prevents Gemini API free-tier 429 rate-limit errors
         assigned_score = int(analysis_data.get("score", 0))
 
+        # Apply Gemini-extracted clean company name & role title
+        clean_company = analysis_data.get("company_name") or target_job["company"]
+        clean_role = analysis_data.get("position_title") or target_job["role"]
+        target_job["company"] = clean_company
+        target_job["role"] = clean_role
+
         drafts_storage_reference = ""
         
-        # --- 85% ABSOLUTE STRATEGIC MATCH GATE THRESHOLD ---
+        # --- 50% ABSOLUTE STRATEGIC MATCH GATE THRESHOLD ---
         if assigned_score >= 50:
             clean_folder_name = re.sub(r"[^\w\-]", "", target_job["company"].replace(" ", "_"))
             target_build_path = DRAFTS_DIR / f"{clean_folder_name}_{unique_job_id}"
@@ -377,7 +402,7 @@ def main():
             "Problem to solve": analysis_data.get("problem_to_solve", "System bottleneck triage required."),
             "Strategic_Pitch_Angle": analysis_data.get("strategic_pitch_angle", "Positioned via portfolio metrics."),
             "Draft_Artifacts_Path": f"https://github.com/mkmd-systems1git/mkmd_application_assets/tree/main/{drafts_storage_reference}" if drafts_storage_reference else "",
-            "URL": target_job["url"]
+            "URL": analysis_data.get("job_url") or target_job["url"]
         }
 
         staged_new_records.append(new_row_payload)
