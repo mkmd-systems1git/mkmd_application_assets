@@ -255,7 +255,7 @@ Output strictly valid raw JSON code output format containing these exact structu
             response_payload = json.loads(resp.read().decode("utf-8"))
             raw_text = response_payload["candidates"][0]["content"]["parts"][0]["text"]
             return json.loads(raw_text)
-   except urllib.error.HTTPError as e:
+    except urllib.error.HTTPError as e:
         err_details = e.read().decode("utf-8", errors="ignore")
         print(f"[ERROR] Gemini HTTP {e.code} for {job['company']}: {err_details[:300]}")
         return {
@@ -266,7 +266,7 @@ Output strictly valid raw JSON code output format containing these exact structu
             "strategic_pitch_angle": "Deploying zero-trust perimeter containment and edge workflow integrations.",
             "job_url": job["url"]
         }
-   except Exception as e:
+    except Exception as e:
         print(f"[ERROR] Gemini inference parsing failed for {job['company']}: {e}")
         return {
             "score": 0, "company_name": job["company"], "position_title": job["role"],
