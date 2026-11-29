@@ -115,7 +115,7 @@ def fetch_rss_feed(url: str, sector_name: str) -> list:
 def fetch_inbound_webhook_alerts() -> list:
     """
     Consumes raw JSON files pushed from Make.com into the inbound_alerts/ directory.
-    Deletes staging alert payloads on processing to keep repository storage at zero.
+    Handles unescaped newlines/control characters from raw email bodies safely.
     """
     alert_dir = REPO_ROOT / "inbound_alerts"
     jobs = []
@@ -125,7 +125,20 @@ def fetch_inbound_webhook_alerts() -> list:
     for alert_file in alert_dir.glob("*.json"):
         try:
             raw_content = alert_file.read_text(encoding="utf-8")
-            data = json.loads(raw_content)
+            try:
+                # strict=False allows literal newlines inside Make.com email strings
+                data = json.loads(raw_content, strict=False)
+            except json.JSONDecodeError:
+                # Fallback extractor if email body contains unescaped double quotes
+                subj_match = re.search(r'"(?:subject|title)"\s*:\s*"(.*?)"', raw_content, re.DOTALL)
+                from_match = re.search(r'"(?:from|company)"\s*:\s*"(.*?)"', raw_content, re.DOTALL)
+                data = {
+                    "id": alert_file.stem,
+                    "from": from_match.group(1) if from_match else "Stealth Portfolio Network",
+                    "subject": subj_match.group(1) if subj_match else "Systems & Infrastructure Architect",
+                    "text": raw_content
+                }
+                
           # Reconstruct variables out of raw email text block
             body_text = data.get("body") or data.get("text") or "No clear text block parsed."
             
