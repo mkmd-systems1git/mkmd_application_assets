@@ -347,7 +347,7 @@ def main():
         drafts_storage_reference = ""
         
         # --- 85% ABSOLUTE STRATEGIC MATCH GATE THRESHOLD ---
-        if assigned_score >= 85:
+        if assigned_score >= 50:
             clean_folder_name = re.sub(r"[^\w\-]", "", target_job["company"].replace(" ", "_"))
             target_build_path = DRAFTS_DIR / f"{clean_folder_name}_{unique_job_id}"
             target_build_path.mkdir(parents=True, exist_ok=True)
