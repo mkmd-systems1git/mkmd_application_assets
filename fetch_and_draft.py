@@ -117,12 +117,11 @@ def fetch_inbound_webhook_alerts() -> list:
     Consumes raw alert files pushed from Make.com into inbound_alerts/.
     Supports both raw plain-text email dumps and structured JSON payloads.
     """
-    alert_dir = REPO_ROOT / "inbound_alerts"
     jobs = []
-    if not alert_dir.exists():
-        return jobs
+    search_paths = list((REPO_ROOT / "inbound_alerts").glob("alert_*")) + list(REPO_ROOT.glob("alert_*"))
 
-    for alert_file in alert_dir.glob("*.json"):
+    for alert_file in search_paths:
+
         try:
             raw_content = alert_file.read_text(encoding="utf-8").strip()
             if not raw_content:
