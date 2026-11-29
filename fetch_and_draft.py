@@ -114,8 +114,8 @@ def fetch_rss_feed(url: str, sector_name: str) -> list:
 
 def fetch_inbound_webhook_alerts() -> list:
     """
-    Consumes raw JSON files pushed from Make.com into the inbound_alerts/ directory.
-    Handles unescaped newlines/control characters from raw email bodies safely.
+    Consumes raw alert files pushed from Make.com into inbound_alerts/.
+    Supports both raw plain-text email dumps and structured JSON payloads.
     """
     alert_dir = REPO_ROOT / "inbound_alerts"
     jobs = []
@@ -124,37 +124,37 @@ def fetch_inbound_webhook_alerts() -> list:
 
     for alert_file in alert_dir.glob("*.json"):
         try:
-            raw_content = alert_file.read_text(encoding="utf-8")
-            try:
-                # strict=False allows literal newlines inside Make.com email strings
-                data = json.loads(raw_content, strict=False)
-            except json.JSONDecodeError:
-                # Fallback extractor if email body contains unescaped double quotes
-                subj_match = re.search(r'"(?:subject|title)"\s*:\s*"(.*?)"', raw_content, re.DOTALL)
-                from_match = re.search(r'"(?:from|company)"\s*:\s*"(.*?)"', raw_content, re.DOTALL)
-                data = {
-                    "id": alert_file.stem,
-                    "from": from_match.group(1) if from_match else "Stealth Portfolio Network",
-                    "subject": subj_match.group(1) if subj_match else "Systems & Infrastructure Architect",
-                    "text": raw_content
-                }
-                
-          # Reconstruct variables out of raw email text block
-            body_text = data.get("body") or data.get("text") or "No clear text block parsed."
-            
+            raw_content = alert_file.read_text(encoding="utf-8").strip()
+            if not raw_content:
+                alert_file.unlink()
+                continue
+
+            # Try structured JSON first; fall back to raw plain-text email dump
+            if raw_content.startswith("{"):
+                try:
+                    data = json.loads(raw_content, strict=False)
+                except json.JSONDecodeError:
+                    data = {"text": raw_content}
+            else:
+                data = {"text": raw_content}
+
+            body_text = data.get("body") or data.get("text") or raw_content
+            first_line = body_text.splitlines()[0] if body_text.splitlines() else alert_file.stem
+
             jobs.append({
                 "raw_id": str(data.get("id") or alert_file.stem).strip(),
-                "company": str(data.get("company") or data.get("from") or "Stealth Portfolio Network / Private Estate").strip(),
-                "role": str(data.get("title") or data.get("subject") or "Systems & Infrastructure Architect").strip(),
+                "company": str(data.get("company") or data.get("from") or "Inbound Alert Digest").strip(),
+                "role": str(data.get("title") or data.get("subject") or first_line[:100]).strip(),
                 "description": body_text[:4000],
-                "url": str(data.get("link") or "Direct Inbound Mailbox Gateway").strip(),
-                "sector_hint": str(data.get("sector") or "Stealth Market (Private Operations)").strip()  
+                "url": str(data.get("link") or f"https://github.com{alert_file.name}").strip(),
+                "sector_hint": str(data.get("sector") or "Maritime / Private Aviation / UHNWI").strip()
             })
-            alert_file.unlink() # Purge the staging payload file instantly to prevent double processing loops
+            alert_file.unlink()
             print(f"[WEBHOOK CONSUMED] Safely integrated and cleaned alert payload: {alert_file.name}")
         except Exception as e:
             print(f"[WARN] Inbound alert structure processing error on file {alert_file.name}: {e}")
     return jobs
+    
 # --- DETERMINISTIC MEMORY REGISTER & STATE LIFECYCLE ---
 def read_ledger() -> list:
     """Reads current tracking repository database file safely."""
